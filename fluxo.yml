@@ -1,0 +1,112 @@
+name: Fluxo MozChat
+# Em cada push/PR: testes PHP, testes JS e Android, APK e imagem Docker.
+# Numa etiqueta v* (ex.: v1.0.0), se tudo passar, publica a release.
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fluxo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: mozchat
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      MOZ_DB_HOST: 127.0.0.1
+      MOZ_DB_USER: root
+      MOZ_DB_PASS: root
+      MOZ_DB_NAME: mozchat
+      PERF_SEND_MS: '2500'
+      PERF_LIST_MS: '2000'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, openssl, curl, mbstring, fileinfo
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Instalar a base de dados
+        run: php database/install.php
+      - name: Diagnóstico
+        run: php tests/diagnostico.php
+      - name: Arrancar o servidor
+        run: |
+          php -S 127.0.0.1:8080 -t public > server.log 2>&1 &
+          sleep 2
+          curl -fsS "http://127.0.0.1:8080/api.php?r=health"
+      - name: Executar todos os testes
+        run: php tests/executar-tudo.php http://127.0.0.1:8080/api.php
+      - name: Resumo
+        if: always()
+        run: |
+          [ -f documentation/relatorio-testes.md ] && cat documentation/relatorio-testes.md >> "$GITHUB_STEP_SUMMARY" || true
+          echo '--- registos da aplicação ---'; cat storage/logs/*.log 2>/dev/null | tail -50 || true
+          echo '--- servidor ---'; tail -30 server.log || true
+      - name: Guardar relatório e registos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-testes
+          path: |
+            documentation/relatorio-testes.md
+            server.log
+            storage/logs/
+          if-no-files-found: ignore
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p android testDebugUnitTest --no-daemon
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: node tests/crypto.test.mjs
+      - run: for f in public/assets/*.js public/admin/admin.js public/sw.js; do node --check "$f"; done
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar o docker-compose
+        run: docker compose --env-file .env.example config -q
+      - name: Construir a imagem
+        run: docker build -t mozchat .
+  publicar:
+    needs: [php, android, docker]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pacote Web
+        run: zip -qr mozchat-web.zip public src database bin config/config.example.php storage deploy scripts Dockerfile docker-compose.yml .env.example README.md .htaccess
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle -p android assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk mozchat-teste.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mozchat-web.zip
+            mozchat-teste.apk
+          generate_release_notes: true
