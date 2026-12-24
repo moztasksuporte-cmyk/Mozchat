@@ -12,9 +12,9 @@ switch ($r) {
     $post(); reauth($me);
     q('DELETE FROM encryption_identities WHERE user_id=?', [$me]); q('DELETE FROM key_backups WHERE user_id=?', [$me]); json_out(['ok'=>true]); break;
   case 'keys.backup.put':
-    $post(); q('REPLACE INTO key_backups(user_id,blob) VALUES(?,?)', [$me,in('blob',8000)]); json_out(['ok'=>true]); break;
+    $post(); q('REPLACE INTO key_backups(user_id,`blob`) VALUES(?,?)', [$me,in('blob',8000)]); json_out(['ok'=>true]); break;
   case 'keys.backup.get':
-    json_out(['blob'=>q('SELECT blob FROM key_backups WHERE user_id=?', [$me])->fetchColumn() ?: null]); break;
+    json_out(['blob'=>q('SELECT `blob` FROM key_backups WHERE user_id=?', [$me])->fetchColumn() ?: null]); break;
   case 'users.report':
     $post(); $t = $num('user_id'); if ($t === $me) fail(422, 'Inválido');
     q('INSERT IGNORE INTO user_reports(reporter_id,target_id,reason) SELECT ?,id,? FROM users WHERE id=?', [$me,in('reason',500),$t]); json_out(['ok'=>true]); break;
