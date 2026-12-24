@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/helpers.php';
+require_once __DIR__.'/notify.php';
 function q(string $sql, array $p = []): PDOStatement { global $pdo; $s = $pdo->prepare($sql); $s->execute($p); return $s; }
 function in(string $k, int $max = 200): string {
   global $body; $v = $body[$k] ?? '';
@@ -110,7 +111,7 @@ try {
       }
       json_out(['conversation_id'=>(int)$id]); break;
     case 'conversations':
-      json_out(q('SELECT m.conversation_id,u.id user_id,p.name,m.archived,m.favorite,m.muted_until,(SELECT IF(x.view_once,'🔒 Visualização única',IF(x.type='file','📎 Ficheiro',IF(x.type='e2e','🔒 Mensagem cifrada',x.ciphertext))) FROM messages x WHERE x.conversation_id=m.conversation_id AND x.deleted_at IS NULL ORDER BY x.id DESC LIMIT 1) last_text FROM conversation_members m JOIN conversation_members o ON o.conversation_id=m.conversation_id AND o.user_id<>m.user_id JOIN users u ON u.id=o.user_id JOIN user_profiles p ON p.user_id=u.id WHERE m.user_id=?', [$me])->fetchAll()); break;
+      json_out(q("SELECT m.conversation_id,u.id user_id,p.name,m.archived,m.favorite,m.muted_until,(SELECT IF(x.view_once,'🔒 Visualização única',IF(x.type='file','📎 Ficheiro',IF(x.type='e2e','🔒 Mensagem cifrada',x.ciphertext))) FROM messages x WHERE x.conversation_id=m.conversation_id AND x.deleted_at IS NULL ORDER BY x.id DESC LIMIT 1) last_text FROM conversation_members m JOIN conversation_members o ON o.conversation_id=m.conversation_id AND o.user_id<>m.user_id JOIN users u ON u.id=o.user_id JOIN user_profiles p ON p.user_id=u.id WHERE m.user_id=?", [$me])->fetchAll()); break;
     case 'messages.send':
       $post(); $conv = (int) in('conversation_id', 20); member($conv, $me);
       can_send($conv, $me);
@@ -130,7 +131,7 @@ try {
       json_out(['id'=>(int)$id], 201); break;
     case 'messages':
       $conv = (int)($_GET['conversation_id'] ?? 0); member($conv, $me); $after = (int)($_GET['after'] ?? 0);
-      $rows = q('SELECT m.id,m.sender_id,(SELECT name FROM user_profiles up WHERE up.user_id=m.sender_id) sender_name,m.type,m.reply_to,IF(m.view_once,m.expires_at, NULL, m.ciphertext) content,m.view_once,(SELECT GROUP_CONCAT(emoji SEPARATOR ' ') FROM message_reactions mr WHERE mr.message_id=m.id) reactions,m.created_at,a.id attachment_id,a.mime attachment_mime,(SELECT COUNT(delivered_at) FROM message_receipts x WHERE x.message_id=m.id) delivered_count,(SELECT COUNT(read_at) FROM message_receipts y WHERE y.message_id=m.id) read_count FROM messages m JOIN conversation_members c ON c.conversation_id=m.conversation_id AND c.user_id=? LEFT JOIN message_attachments a ON a.message_id=m.id WHERE m.conversation_id=? AND m.id>? AND m.deleted_at IS NULL AND m.created_at>=c.created_at AND (m.expires_at IS NULL OR m.expires_at>NOW()) ORDER BY m.id LIMIT 100', [$me,$conv,$after])->fetchAll();
+      $rows = q("SELECT m.id,m.sender_id,(SELECT name FROM user_profiles up WHERE up.user_id=m.sender_id) sender_name,m.type,m.reply_to,IF(m.view_once,NULL,m.ciphertext) content,m.view_once,(SELECT GROUP_CONCAT(emoji SEPARATOR ' ') FROM message_reactions mr WHERE mr.message_id=m.id) reactions,m.created_at,a.id attachment_id,a.mime attachment_mime,(SELECT COUNT(delivered_at) FROM message_receipts x WHERE x.message_id=m.id) delivered_count,(SELECT COUNT(read_at) FROM message_receipts y WHERE y.message_id=m.id) read_count FROM messages m JOIN conversation_members c ON c.conversation_id=m.conversation_id AND c.user_id=? LEFT JOIN message_attachments a ON a.message_id=m.id WHERE m.conversation_id=? AND m.id>? AND m.deleted_at IS NULL AND m.created_at>=c.created_at AND (m.expires_at IS NULL OR m.expires_at>NOW()) ORDER BY m.id LIMIT 100", [$me,$conv,$after])->fetchAll();
       foreach ($rows as $m) if ((int)$m['sender_id'] !== $me) q('INSERT IGNORE INTO message_receipts(message_id,user_id,delivered_at) VALUES(?,?,NOW())', [$m['id'],$me]);
       json_out($rows); break;
     case 'messages.read':

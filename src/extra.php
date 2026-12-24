@@ -25,7 +25,7 @@ switch ($r) {
     foreach ($members as $u) if ($u !== $me) add_member($g, $conv, $u, 'member', $me);
     $pdo->commit(); json_out(['group_id'=>$g,'conversation_id'=>$conv], 201); break;
   case 'groups':
-    json_out(q('SELECT g.id,g.name,g.conversation_id,(SELECT IF(x.view_once,'🔒 Visualização única',IF(x.type='file','📎 Ficheiro',IF(x.type='e2e','🔒 Mensagem cifrada',x.ciphertext))) FROM messages x WHERE x.conversation_id=g.conversation_id AND x.deleted_at IS NULL ORDER BY x.id DESC LIMIT 1) last_text FROM `groups` g JOIN group_members m ON m.group_id=g.id WHERE m.user_id=?', [$me])->fetchAll()); break;
+    json_out(q("SELECT g.id,g.name,g.conversation_id,(SELECT IF(x.view_once,'🔒 Visualização única',IF(x.type='file','📎 Ficheiro',IF(x.type='e2e','🔒 Mensagem cifrada',x.ciphertext))) FROM messages x WHERE x.conversation_id=g.conversation_id AND x.deleted_at IS NULL ORDER BY x.id DESC LIMIT 1) last_text FROM `groups` g JOIN group_members m ON m.group_id=g.id WHERE m.user_id=?", [$me])->fetchAll()); break;
   case 'groups.add':
     $post(); $g = (int) in('group_id', 20); $conv = group_of($g);
     if (role($g, $me) !== 'admin') fail(403, 'Só administradores');

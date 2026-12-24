@@ -28,7 +28,7 @@ switch ($r) {
   case 'search':
     $t = trim((string)($_GET['q'] ?? '')); if (mb_strlen($t) < 2) fail(422, 'Pesquisa curta');
     $like = '%'.addcslashes($t, '%_\\').'%';
-    json_out(q('SELECT m.id,m.conversation_id,m.ciphertext content FROM messages m JOIN conversation_members c ON c.conversation_id=m.conversation_id AND c.user_id=? WHERE m.created_at>=c.created_at AND (m.expires_at IS NULL OR m.expires_at>NOW()) AND m.deleted_at IS NULL AND m.view_once=0 AND m.type='text' AND CONVERT(m.ciphertext USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE ? ORDER BY m.id DESC LIMIT 50', [$me,$like])->fetchAll()); break;
+    json_out(q("SELECT m.id,m.conversation_id,m.ciphertext content FROM messages m JOIN conversation_members c ON c.conversation_id=m.conversation_id AND c.user_id=? WHERE m.created_at>=c.created_at AND (m.expires_at IS NULL OR m.expires_at>NOW()) AND m.deleted_at IS NULL AND m.view_once=0 AND m.type='text' AND CONVERT(m.ciphertext USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE ? ORDER BY m.id DESC LIMIT 50", [$me,$like])->fetchAll()); break;
   case 'devices':
     json_out(q('SELECT d.id,d.name,d.platform,d.created_at FROM user_devices d JOIN user_sessions s ON s.device_id=d.id WHERE d.user_id=? AND s.expires_at>NOW()', [$me])->fetchAll()); break;
   case 'devices.remove':
