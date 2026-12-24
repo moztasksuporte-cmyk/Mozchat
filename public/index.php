@@ -1,4 +1,6 @@
 <?php
+// O servidor embutido do PHP (testes) devolve esta página para qualquer caminho inexistente: responder 404
+if (PHP_SAPI === 'cli-server' && !in_array(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), ['/', '/index.php'], true)) { http_response_code(404); exit; }
 require dirname(__DIR__).'/src/bootstrap.php';
 $host = preg_match('/^[a-z0-9.\-]+(:\d+)?$/i', $_SERVER['HTTP_HOST'] ?? '') ? $_SERVER['HTTP_HOST'] : 'localhost';
 $lk = parse_url($config['livekit']['url'] ?? 'ws://127.0.0.1:7880'); $lkh = ($lk['host'] ?? '127.0.0.1').(isset($lk['port']) ? ':'.$lk['port'] : '');

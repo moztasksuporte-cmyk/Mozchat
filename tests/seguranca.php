@@ -1,6 +1,6 @@
 <?php
 require __DIR__.'/common.php';
-$root = preg_replace('#/public/api\.php$#', '', $base);
+$root = preg_replace('#(/public)?/api\.php$#', '', $base);
 foreach (['me','conversations','groups','contacts','status','channels','notifications','devices','calls','account.export','search&q=ab','keys.get&user_id=1'] as $r) { [$c] = call($r); expect("sem sessão: $r recusado", $c === 401, $c); }
 foreach (['admin.stats','admin.users','admin.audit','admin.admins','admin.monitor','admin.otp'] as $r) { [$c] = call($r); expect("sem token de administrador: $r recusado", $c === 401, $c); }
 [$c] = call('admin.stats', null, '', ['X-Admin-Token: inventado']); expect('token de administrador falso recusado', $c === 401, $c);
@@ -70,5 +70,5 @@ expect('aviso de PHP escondido nos erros', stripos($out, 'Fatal error') === fals
 $codes = []; for ($i = 0; $i < 62; $i++) $codes[] = call('messages.send', ['conversation_id'=>$conv,'client_uuid'=>bin2hex(random_bytes(16)),'content'=>"s$i"], $tb)[0];
 expect('limite de mensagens por minuto', in_array(429, $codes, true), array_count_values($codes));
 // travão de tentativas de login
-$last = 0; for ($i = 0; $i < 12; $i++) $last = call('login', ['login'=>'84000000000','password'=>'errada'])[0];
+$last = 0; for ($i = 0; $i < 12; $i++) $last = call('login', ['login'=>'840000000','password'=>'errada'])[0];
 expect('travão de tentativas de login', $last === 429, $last);

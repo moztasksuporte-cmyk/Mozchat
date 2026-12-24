@@ -17,7 +17,8 @@ function expect(string $name, bool $ok, $detail = ''): void {
 }
 function db_(): PDO { global $config; static $p = null; return $p ??= db($config['db']); }
 function otp_test_key(): string {
-  global $config, $root;
+  global $config;
+  $root = dirname(__DIR__); // não usar o $root global: seguranca.php usa-o para o endereço
   return hash('sha256', !empty($config['otp_secret']) ? (string)$config['otp_secret'] : trim((string) file_get_contents("$root/storage/otp.key")), true);
 }
 // Simula a decisão do administrador e fixa um código conhecido (nos testes não há SMS nem painel)
