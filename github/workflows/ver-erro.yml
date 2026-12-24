@@ -1,0 +1,27 @@
+name: Ver erro
+on: workflow_dispatch
+jobs:
+  erro:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11
+        env: { MARIADB_ROOT_PASSWORD: root, MARIADB_DATABASE: mozchat }
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+    env: { MOZ_DB_HOST: 127.0.0.1, MOZ_DB_USER: root, MOZ_DB_PASS: root, MOZ_DB_NAME: mozchat }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'pdo_mysql, openssl, curl, mbstring, fileinfo' }
+      - name: Procurar o erro
+        run: |
+          set +e
+          for f in $(find src public bin database -name '*.php'); do
+            php -l "$f" > l.txt 2>&1 || echo "::error::$(grep -m1 -i error l.txt)"
+          done
+          php database/install.php
+          php -S 127.0.0.1:8080 -t public > server.log 2>&1 &
+          sleep 2
+          echo "::error::RESPOSTA $(curl -s 'http://127.0.0.1:8080/api.php?r=health')"
+          cat storage/logs/*.log server.log 2>/dev/null | grep -iE 'error|fatal' | tail -5 | while read -r l; do echo "::error::$l"; done
