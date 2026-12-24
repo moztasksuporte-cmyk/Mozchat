@@ -1,0 +1,19 @@
+# Segredos e dados locais: NUNCA enviar para o GitHub
+config/config.php
+config/firebase.json
+.env
+storage/otp.key
+storage/fcm_token.json
+storage/logs/*
+!storage/logs/.gitkeep
+storage/uploads/*
+!storage/uploads/.gitkeep
+*.jks
+*.keystore
+backup-*/
+mozchat-web.zip
+# Android
+android/.gradle/
+android/**/build/
+local.properties
+documentation/relatorio-testes.md

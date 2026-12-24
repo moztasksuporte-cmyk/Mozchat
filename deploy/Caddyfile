@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	handle_path /ws* {
+		reverse_proxy websocket:8090
+	}
+	handle {
+		reverse_proxy web:80
+	}
+}
+livekit.{$DOMAIN} {
+	reverse_proxy livekit:7880
+}

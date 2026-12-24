@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS email_codes (user_id BIGINT UNSIGNED NOT NULL, purpose ENUM('verify','reset') NOT NULL, email VARCHAR(190) NOT NULL,
+  code_hash CHAR(64) NOT NULL, attempts TINYINT NOT NULL DEFAULT 0, expires_at DATETIME NOT NULL, PRIMARY KEY(user_id,purpose),
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB

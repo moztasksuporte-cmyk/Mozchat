@@ -1,0 +1,2 @@
+body{display:block;height:auto}#panel{padding:12px}#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #9ca3af;padding:4px 6px;text-align:left}#box{overflow-x:auto}
+.otp{border:2px solid var(--verde);border-radius:12px;padding:12px;margin:12px 0}.bigcode{font-size:2.4rem;letter-spacing:.4rem;font-weight:700;margin:8px 0}.otp button{margin:4px 4px 0 0}

@@ -1,0 +1,8 @@
+ALTER TABLE encryption_identities MODIFY public_key VARBINARY(128) NOT NULL;
+CREATE TABLE IF NOT EXISTS key_backups (user_id BIGINT UNSIGNED PRIMARY KEY, blob MEDIUMTEXT NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS admin_sessions (token_hash CHAR(64) PRIMARY KEY, admin_id BIGINT UNSIGNED NOT NULL, expires_at DATETIME NOT NULL, FOREIGN KEY(admin_id) REFERENCES admins(id) ON DELETE CASCADE) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS user_reports (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, reporter_id BIGINT UNSIGNED NOT NULL, target_id BIGINT UNSIGNED NOT NULL, reason VARCHAR(500) NOT NULL, status ENUM('open','done') NOT NULL DEFAULT 'open', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE(reporter_id,target_id), FOREIGN KEY(target_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO admin_roles(name) VALUES('superadmin'),('moderator');
+INSERT IGNORE INTO admin_permissions(role_id,permission) SELECT r.id,p.perm FROM admin_roles r JOIN (SELECT 'stats.view' perm UNION ALL SELECT 'users.view' UNION ALL SELECT 'users.suspend' UNION ALL SELECT 'reports.view' UNION ALL SELECT 'audit.view' UNION ALL SELECT 'admins.manage' UNION ALL SELECT 'settings.manage' UNION ALL SELECT 'monitor.view') p WHERE r.name='superadmin';
+INSERT IGNORE INTO admin_permissions(role_id,permission) SELECT r.id,p.perm FROM admin_roles r JOIN (SELECT 'stats.view' perm UNION ALL SELECT 'users.view' UNION ALL SELECT 'users.suspend' UNION ALL SELECT 'reports.view') p WHERE r.name='moderator';
+INSERT IGNORE INTO system_settings(k,v) VALUES('registrations_open','1')

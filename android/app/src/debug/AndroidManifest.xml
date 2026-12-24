@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Só no APK de teste: permite ligar ao XAMPP por http -->
+  <application android:usesCleartextTraffic="true"/>
+</manifest>
